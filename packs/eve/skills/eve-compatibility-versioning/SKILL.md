@@ -13,7 +13,7 @@ ESI versions by date, not by path (https://developers.eveonline.com/docs/service
 - The list of dates is `GET /meta/compatibility-dates`; the changelog `GET /meta/changelog` groups entries by date; requested with a compatibility date of 2025-09-26 or later each entry has a `type` (`new`, `changed`, `breaking`, `removed`), with an older date an `is_breaking` flag.
 - Versioned paths (`/v1/…`, `/latest/…`, `/dev/…`, `/legacy/…`) still answer, but all versions are merged and new routes exist only unversioned. Call unversioned paths. CCP aims to keep at least one year of backwards compatibility.
 
-Removed (calls fail; replace them): `/status.json` → `GET /meta/status` (date 2025-11-06 or later); `/swagger.json`, `/latest/swagger.json` and other Swagger 2 specs → `/meta/openapi.json`; `/verify` → `https://login.eveonline.com/v2/oauth/verify` or local JWT validation (`eve-sso-auth`); `GET /route/{origin}/{destination}` → `POST /route/{origin_system_id}/{destination_system_id}` at 2025-09-30; static `/universe/*` routes at 2026-11-19 → the SDE (`eve-static-data`).
+Removed (calls fail; replace them): `/status.json` → `GET /meta/status` (date 2025-11-06 or later); `/swagger.json`, `/latest/swagger.json` and other Swagger 2 specs → `/meta/openapi.json`; `/verify` → local JWT validation against the SSO JWKS (`eve-sso-auth`; CCP deprecated the verify-endpoint pattern in https://developers.eveonline.com/blog/sso-endpoint-deprecations-2 — do not call `/v2/oauth/verify`); `GET /route/{origin}/{destination}` → `POST /route/{origin_system_id}/{destination_system_id}` at 2025-09-30; static `/universe/*` routes at 2026-11-19 → the SDE (`eve-static-data`).
 
 Raising the pin (design-gated):
 

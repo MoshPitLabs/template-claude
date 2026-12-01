@@ -16,6 +16,8 @@ Checked 2026-12-01. Prefer the spec for anything route-shaped; these pages cover
 | Guides (static data names, ID ranges, routes, fittings, formulae) | https://developers.eveonline.com/docs/guides/staticdata/, https://developers.eveonline.com/docs/guides/id-ranges/ (index: https://developers.eveonline.com/docs/) |
 | Third-party developer support (Discord `#3rd-party-dev-and-esi`, esi-issues, bans) | https://developers.eveonline.com/docs/support/ |
 | Developer license agreement (must be signed before creating applications) | https://developers.eveonline.com/license-agreement |
+| EVE Online EULA and Terms of Service | https://support.eveonline.com/hc/en-us/articles/8413329735580-EVE-Online-End-User-License-Agreement, https://support.eveonline.com/hc/en-us/articles/8414770561948-EVE-Online-Terms-of-Service |
+| Botting and Real Money Trading (RMT) policies | https://support.eveonline.com/hc/en-us/articles/7370802950172-Botting, https://support.eveonline.com/hc/en-us/articles/7370633552284-Real-Money-Trading-RMT |
 | Application registration | https://developers.eveonline.com/applications |
 | API Explorer | https://developers.eveonline.com/api-explorer |
 | Docs source | https://github.com/esi/esi-docs |
