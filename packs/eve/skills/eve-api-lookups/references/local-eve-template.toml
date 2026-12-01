@@ -15,8 +15,10 @@ registered_scopes = ["esi-skills.read_skills.v1"]
 requested_scopes  = ["esi-skills.read_skills.v1"]
 
 [esi]
-# Pinned X-Compatibility-Date. Pick from GET https://esi.evetech.net/meta/compatibility-dates
-# and raise it only through the design-gated workflow (eve-compatibility-versioning).
+# Pinned X-Compatibility-Date: the date the ESI implementation was last updated or reviewed
+# (https://developers.eveonline.com/docs/services/esi/overview/). Not in the future, not below
+# CCP's minimum. GET https://esi.evetech.net/meta/compatibility-dates lists the dates where
+# behavior changed. Raise it only through the design-gated workflow (eve-compatibility-versioning).
 compatibility_date = "2026-11-19"
 user_agent = "MyApp/1.0.0 (contact@example.com; +https://github.com/example/myapp)"
 tenant = "tranquility"

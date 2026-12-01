@@ -6,17 +6,20 @@ Checked 2026-12-01. Prefer the spec for anything route-shaped; these pages cover
 |---|---|
 | Spec (OpenAPI 3.1; 3.0 variant at `/meta/openapi-3.0.json`) | https://esi.evetech.net/meta/openapi.json?compatibility_date=YYYY-MM-DD |
 | Compatibility dates, changelog, route health | https://esi.evetech.net/meta/compatibility-dates, https://esi.evetech.net/meta/changelog, https://esi.evetech.net/meta/status |
-| ESI overview (compatibility date, versioning, bans) | https://developers.eveonline.com/docs/services/esi/overview/ |
+| ESI overview (authentication, compatibility date, what gets a new date, support, bans) | https://developers.eveonline.com/docs/services/esi/overview/ |
 | Best practices (User-Agent, error limit, caching, ETag) | https://developers.eveonline.com/docs/services/esi/best-practices/ |
 | Rate limiting (groups, buckets, token costs, headers) | https://developers.eveonline.com/docs/services/esi/rate-limiting/ |
 | Pagination | https://developers.eveonline.com/docs/services/esi/pagination/x-pages/, https://developers.eveonline.com/docs/services/esi/pagination/cursor-based/, https://developers.eveonline.com/docs/services/esi/pagination/from-id/ |
 | SSO | https://developers.eveonline.com/docs/services/sso/, https://login.eveonline.com/.well-known/oauth-authorization-server |
 | Static data (SDE API, zips) | https://developers.eveonline.com/docs/services/static-data/, https://sde.evetech.net/ |
 | Image server | https://developers.eveonline.com/docs/services/image-server/ |
-| Developer license agreement | https://developers.eveonline.com/license-agreement |
+| Guides (static data names, ID ranges, routes, fittings, formulae) | https://developers.eveonline.com/docs/guides/staticdata/, https://developers.eveonline.com/docs/guides/id-ranges/ (index: https://developers.eveonline.com/docs/) |
+| Third-party developer support (Discord `#3rd-party-dev-and-esi`, esi-issues, bans) | https://developers.eveonline.com/docs/support/ |
+| Developer license agreement (must be signed before creating applications) | https://developers.eveonline.com/license-agreement |
 | Application registration | https://developers.eveonline.com/applications |
 | API Explorer | https://developers.eveonline.com/api-explorer |
 | Docs source | https://github.com/esi/esi-docs |
+| ESI issues and feature requests | https://github.com/esi/esi-issues |
 | Blog: versioned routes → compatibility dates (2025-07-10) | https://developers.eveonline.com/blog/changing-versions-v42-was-getting-out-of-hand |
 | Blog: Swagger 2 → OpenAPI | https://developers.eveonline.com/blog/changing-specs-from-swagger-to-openapi |
 | Blog: cursor pagination (2025-07-25) | https://developers.eveonline.com/blog/changing-pagination-turning-a-new-page |

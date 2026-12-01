@@ -5,7 +5,7 @@ description: Load before writing or reviewing EVE SSO code — the OAuth 2.0 aut
 
 # EVE sso auth
 
-Endpoints come from the metadata document https://login.eveonline.com/.well-known/oauth-authorization-server (cache it for a reasonable time; do not hard-code beyond a fallback). Checked 2026-12-01: issuer `https://login.eveonline.com`, authorize `/v2/oauth/authorize`, token `/v2/oauth/token`, revoke `/v2/oauth/revoke`, JWKS `https://login.eveonline.com/oauth/jwks`, `code_challenge_methods_supported: ["S256"]`. The v1 endpoints are removed.
+Endpoints come from the metadata document https://login.eveonline.com/.well-known/oauth-authorization-server: the URLs may change, so fetch them from it and cache them for a reasonable time (CCP's example caches the metadata and JWKS for 5 minutes). Checked 2026-12-01: issuer `https://login.eveonline.com`, authorize `/v2/oauth/authorize`, token `/v2/oauth/token`, revoke `/v2/oauth/revoke`, JWKS `https://login.eveonline.com/oauth/jwks`, `code_challenge_methods_supported: ["S256"]`. The v1 endpoints are removed.
 
 Pick the flow by where the secret can live (https://developers.eveonline.com/docs/services/sso/):
 
@@ -14,7 +14,9 @@ Pick the flow by where the secret can live (https://developers.eveonline.com/doc
 
 Authorization request: `response_type=code`, `client_id`, `redirect_uri` (must match a callback URL registered on the application), `scope` (space-separated, each enabled on the application), `state` (random, bound to the user's session, checked on return). The code is single-use and short-lived. Token requests are `application/x-www-form-urlencoded` bodies; JSON bodies and query strings are rejected. Repeated failed token requests get 429: honor `Retry-After`.
 
-Validate every access token before trusting it (`references/jwt-validation.md`): signature against the JWKS key matching the token's `kid` and `alg`, issuer, audience (client ID and `"EVE Online"`), expiry, then read the character ID from `sub` and the scopes from `scp`.
+The login button uses one of CCP's "Log in with EVE Online" images (white or black, large or small, linked from the SSO docs page). The user picks the character and must consent to all requested scopes or cancel.
+
+Validate every access token before trusting it (`references/jwt-validation.md`): signature against the JWKS key matching the token's `kid` and `alg`, issuer, audience (client ID and `"EVE Online"`), expiry, then read the character ID from `sub` and the scopes from `scp`. An expired token is refreshed, not reused.
 
 Refresh: `grant_type=refresh_token` with the stored refresh token. The response may carry a new refresh token; store it, replacing the old one, atomically with the access token. Refresh tokens are long-lived until the user revokes the application. A scope the SSO no longer offers fails the refresh: re-run the authorization flow with the current scope list.
 
