@@ -1,0 +1,37 @@
+# Template for .claude/local/eve.toml (repository-owned, never synced).
+# Sample values only. Replace them with the application's registration in the developer portal
+# (https://developers.eveonline.com/applications) and the repository's configuration.
+# NEVER put the client secret, an access token or a refresh token in this file: record only
+# where they live (an environment variable name, a secret manager path).
+
+[application]
+client_id = "00000000000000000000000000000000"   # public; safe to record
+callback_urls = ["http://localhost:8080/callback"] # must match the registration exactly
+client_type = "web"            # "web" (secret kept server-side) or "pkce" (desktop, mobile, browser: no secret)
+client_secret_location = "env:EVE_CLIENT_SECRET"   # location only; "none" for PKCE clients
+token_store = "database table eve_tokens"          # where refresh tokens live; location only
+# Scopes enabled on the application registration, and the subset the code requests.
+registered_scopes = ["esi-skills.read_skills.v1"]
+requested_scopes  = ["esi-skills.read_skills.v1"]
+
+[esi]
+# Pinned X-Compatibility-Date. Pick from GET https://esi.evetech.net/meta/compatibility-dates
+# and raise it only through the design-gated workflow (eve-compatibility-versioning).
+compatibility_date = "2026-11-19"
+user_agent = "MyApp/1.0.0 (contact@example.com; +https://github.com/example/myapp)"
+tenant = "tranquility"
+# Optional cached spec at the pinned date (info.version must equal compatibility_date).
+spec_cache = ".cache/esi/openapi-2026-11-19.json"
+
+[sde]
+# Static data source and the release the code was last checked against.
+source = "https://sde.evetech.net/tranquility/latest/"
+release = ""
+
+[development]
+fixtures_dir = "tests/fixtures/esi"
+lint_command = ""
+test_command = ""
+verify_command = ""
+# Live calls the user allows agents to make: "none", "public-read", or "test-character:<name>".
+live_access = "none"
