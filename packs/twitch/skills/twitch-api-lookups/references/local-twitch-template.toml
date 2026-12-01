@@ -1,0 +1,55 @@
+# Template for .claude/local/twitch.toml (repository-owned, never synced).
+# Sample values only. Replace them with what the Twitch developer console shows for this extension.
+# NEVER put a secret here: not the extension secret, a client secret, an access token or a receipt.
+# The client ID is public (every viewer's browser receives it).
+
+[extension]
+name = "My Extension"
+client_id = "abcdefghijklmnopqrstuvwxyz0123"
+version = "0.0.1"            # console version being worked on
+state = "local_test"         # local_test | hosted_test | ready_for_review | in_review | pending_action | approved | released
+released_version = ""        # version live on Twitch, which the EBS must keep serving
+
+# Extension types (the console's Asset Hosting tab) and the view paths, relative to the zip root.
+[views]
+panel = "panel.html"         # remove the types the extension does not use
+panel_height = 300           # 100-500
+video_overlay = "video_overlay.html"
+component = "video_component.html"
+mobile = "mobile.html"
+config = "config.html"
+live_config = "live_config.html"
+
+# Capabilities tab, as set in the console.
+[capabilities]
+configuration = "configuration_service"   # none | custom | configuration_service
+required_configuration = ""               # the console's required-configuration string, if any
+configuration_versions = { broadcaster = "1", developer = "", global = "" }
+identity_link = false
+bits = false
+subscription_status = false
+chat = false
+
+# Content Security Policy allowlists (console). Every domain the front end reaches.
+[allowlists]
+url_fetching = ["https://ebs.example.com"]
+image = []
+media = []
+
+[frontend]
+dir = "frontend"
+testing_base_uri = "https://localhost:8080/"   # Local Test; must be HTTPS and end with /
+build_output = "dist"                          # zipped and uploaded by the user for Hosted Test
+
+[ebs]
+dir = "ebs"
+public_url = "https://ebs.example.com"
+local_url = "https://localhost:8081"
+hosting = "describe where it runs"
+secret_env = "EXTENSION_SECRET"   # the NAME of the variable holding the base64 secret, never its value
+
+[development]
+lint_command = "npm run lint"
+test_command = "npm test"
+build_command = "npm run build"
+verify_command = "npm run lint && npm test && npm run build"
