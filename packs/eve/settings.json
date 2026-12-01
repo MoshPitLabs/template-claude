@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Write(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Edit(**/.env.development)",
+      "Edit(**/.env.production)",
+      "Edit(**/.env.staging)",
+      "Edit(**/.env.test)",
+      "Write(**/.env.local)",
+      "Write(**/.env.*.local)",
+      "Write(**/.env.development)",
+      "Write(**/.env.production)",
+      "Write(**/.env.staging)",
+      "Write(**/.env.test)",
+      "Read(**/.eve-tokens/**)",
+      "Edit(**/.eve-tokens/**)",
+      "Write(**/.eve-tokens/**)",
+      "Read(**/*.refresh_token)",
+      "Edit(**/*.refresh_token)",
+      "Write(**/*.refresh_token)",
+      "Read(**/.secrets/**)",
+      "Edit(**/.secrets/**)",
+      "Write(**/.secrets/**)"
+    ]
+  }
+}
