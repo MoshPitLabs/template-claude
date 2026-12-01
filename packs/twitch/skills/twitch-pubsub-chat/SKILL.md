@@ -11,7 +11,7 @@ Extension PubSub is not legacy Twitch PubSub. Legacy PubSub is deprecated (chang
 
 Extension PubSub:
 
-- Topics: `broadcast` (one channel), `global` (every channel, EBS only), `whisper-<opaque or user id>`. The front end listens with `Twitch.ext.listen(target, cb)` and `cb` gets `message` as a string; validate and bound it before use.
+- Topics: `broadcast` (one channel), `global` (every channel, EBS only), `whisper-<opaqueUserId>` (uses `auth.userId` / `opaque_user_id` from `onAuthorized`, not the real numeric Twitch `user_id`; https://dev.twitch.tv/docs/extensions/reference/#listen). The front end listens with `Twitch.ext.listen(target, cb)` and `cb` gets `message` as a string; validate and bound it before use.
 - The EBS sends with `POST /helix/extensions/pubsub`: body `target`, `broadcaster_id` (omit only when `is_global_broadcast` is true), `is_global_broadcast`, `message`; JWT with `role`, `exp`, `channel_id` and `pubsub_perms.send` covering the target.
 - Limits: 5 KB per message. The building page says 1 message per second per channel, the API reference 100 per minute per client ID and broadcaster; design for 1 per second. Batch state, send diffs or a version number, and let clients fetch the full state from the EBS (stagger requests to avoid every viewer calling at once).
 - Version the message format; the released and the in-test version may read the same topic.

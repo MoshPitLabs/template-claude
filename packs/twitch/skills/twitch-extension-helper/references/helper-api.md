@@ -22,6 +22,8 @@ From https://dev.twitch.tv/docs/extensions/reference/ (checked 2026-12-01). Anch
 | `bits.getProducts()`, `.useBits(sku)`, `.onTransactionComplete(cb)`, `.onTransactionCancelled(cb)`, `.setUseLoopback(bool)`, `.showBitsBalance()` | see `twitch-bits-monetization` | #helper-bits |
 | `viewer.opaqueId`, `.id`, `.role`, `.isLinked`, `.sessionToken`, `.helixToken`, `.subscriptionStatus`, `.onChanged(cb)` | `.id` null without identity share; `.sessionToken` equals `auth.token` | #helper-viewer |
 
-Not on the page as of 2026-12-01 (do not use without a new source): `onFocus`, `onPositionChanged`, `purchases`, `rig.log`.
+Not on the page as of 2026-12-01 (do not use without a new source): `onFocus`, `onPositionChanged` (removed 2026-06-08), `purchases`, `rig.log`.
+
+Front-end Twitch API calls (https://dev.twitch.tv/docs/extensions/frontend-api-usage/): send `Authorization: Extension <auth.helixToken>` (not `Bearer`) and `Client-Id: <extension client ID>`. Only endpoints that accept user access tokens and require no scopes work (e.g., Get Streams, Get Users). Rate limit: 30 requests per minute per Extension viewer across all accessible endpoints (HTTP 429 when exceeded).
 
 Client query parameters (#client-query-parameters): `anchor` (`component`, `panel`, `video_overlay`; web only), `language`, `locale`, `mode` (`config`, `dashboard`, `viewer`), `platform` (`mobile`, `web`), `popout` (`true`/`false`), `state` (`testing`, `hosted_test`, `approved`, `released`, `ready_for_review`, `in_review`, `pending_action`, `uploading`).

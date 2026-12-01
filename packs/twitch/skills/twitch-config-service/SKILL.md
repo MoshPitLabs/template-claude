@@ -17,7 +17,7 @@ The console's Capabilities tab picks "No configuration", "Custom/My Own Service"
 
 - Each segment is at most 5 KB. `content` is a string: serialize JSON, keep it small, and never put secrets or personal data in it (every viewer on the channel receives it).
 - Version every segment. On read, after `configuration.onChanged` fires, accept the versions the code knows, migrate older ones, and fall back to defaults when a segment is undefined.
-- EBS: `GET` / `PUT /helix/extensions/configurations` with an `external` JWT, at most 20 requests per minute per client ID and broadcaster. Cache instead of reading per request.
+- EBS: `GET` / `PUT /helix/extensions/configurations` with an `external` JWT, at most 20 requests per minute per client ID and broadcaster. Cache instead of reading per request. Active views on a channel do not receive `PUT` updates live (https://dev.twitch.tv/docs/api/reference/extensions#set-extension-configuration-segment); broadcast via Extension PubSub when open views must update immediately.
 - Required configuration: the console's required-configuration string and the one set per channel (`PUT /helix/extensions/required_configuration`) must match or the extension does not load. Changing it hides the extension on every channel until each is reconfigured; it is a `design-gated` decision.
 - The config view (`mode=config`) is shown on install; the live config view appears in the dashboard's Live module and can pop out. Only the broadcaster sees them, but still verify the role on the EBS.
 - A custom configuration backend instead of the service is `design-gated` and engages `security-engineer`.

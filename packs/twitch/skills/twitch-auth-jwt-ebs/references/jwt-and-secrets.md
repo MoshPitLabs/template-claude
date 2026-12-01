@@ -11,7 +11,7 @@ Checked against dev.twitch.tv on 2026-12-01.
 | `user_id` | real Twitch user ID, present only if the viewer shared identity |
 | `channel_id` | numeric ID of the channel the front end is served on |
 | `role` | `broadcaster`, `moderator`, `viewer`, or `external` (EBS-signed tokens) |
-| `is_unlinked` | true if the user had shared identity and revoked it |
+| `is_unlinked` | true if the user had shared identity and revoked it (a new opaque ID is issued; stop associating their `user_id` and delete stored Twitch Data per https://legal.twitch.com/legal/developer-agreement/ §VI.E–F) |
 | `pubsub_perms` | `{listen: [...], send: [...]}`; `*` means all topics, an absent list means none |
 
 ## Signing and verifying (https://dev.twitch.tv/docs/extensions/building/)

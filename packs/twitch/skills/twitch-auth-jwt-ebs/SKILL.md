@@ -11,8 +11,8 @@ Incoming requests:
 
 - The front end sends `auth.token` from `onAuthorized` in a header (the reference example uses `x-extension-jwt`; an `Authorization: Bearer` header is equally common, pick one and document it).
 - Verify the signature with the base64-decoded secret, pin the algorithm (read `alg` from a real Helper token; never accept `none` or a list from the token), reject expired tokens, and read `role`, `channel_id`, `opaque_user_id` and `user_id` only from the verified payload.
-- Authorize per route: settings changes need `role === "broadcaster"` for that `channel_id`; viewer actions key on `U`-prefixed opaque IDs or, after identity share, `user_id`. `A`-prefixed IDs are transient and never stored.
-- Answer CORS for the extension's origin only (confirm it in Local Test; the docs do not state it). HTTPS or WSS only.
+- Authorize per route: settings changes need `role === "broadcaster"` for that `channel_id`; viewer actions key on `U`-prefixed opaque IDs or, after identity share, `user_id`. `A`-prefixed IDs are transient and never stored. When `is_unlinked` is true or a user revokes identity share, stop associating their `user_id` and delete stored Twitch Data on revocation, user/Twitch request or termination (DSA §VI.E–F, Schedule 1.C, https://legal.twitch.com/legal/developer-agreement/).
+- Answer CORS for the extension's origin only: `https://<extension_id>.ext-twitch.tv` in Hosted Test and Released (https://dev.twitch.tv/docs/extensions/#ext-twitchtv) and the Testing Base URI origin in Local Test. HTTPS or WSS only.
 
 Outgoing calls:
 

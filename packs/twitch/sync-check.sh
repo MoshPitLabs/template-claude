@@ -9,6 +9,12 @@ fi
 if ! compgen -G "$repo/package.json" >/dev/null && ! compgen -G "$repo/*/package.json" >/dev/null; then
   echo "$name has no package.json at the top level or one folder down; record the frontend and EBS build, lint and test commands in .claude/local/twitch.toml"
 fi
-if [[ -d "$repo/.git" ]] && compgen -G "$repo/.env" >/dev/null && ! git -C "$repo" check-ignore -q .env; then
-  echo "$name has a .env that git does not ignore; the extension secret must never be committed"
+if [[ -d "$repo/.git" ]]; then
+  for envfile in "$repo/.env" "$repo"/*/.env; do
+    [[ -f "$envfile" ]] || continue
+    rel=${envfile#"$repo/"}
+    if ! git -C "$repo" check-ignore -q "$rel"; then
+      echo "$name has $rel that git does not ignore; the extension secret must never be committed"
+    fi
+  done
 fi
