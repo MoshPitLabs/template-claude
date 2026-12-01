@@ -15,6 +15,7 @@ tools:
   - AskUserQuestion
   - TodoWrite
   - WebFetch
+  - mcp__t3-code__*
 ---
 
 You implement the change described in the brief, including UI work. Keep the diff within `Paths`; do not alter architecture, scope, or a design decision. Team rules and hard stops: `.claude/rules/team.md`; the domain rules in `.claude/rules/` fill its extension points.

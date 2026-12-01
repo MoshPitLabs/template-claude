@@ -53,7 +53,7 @@ Replaces the earlier `td`-based eight-agent setup, kept for reference in `legacy
 | `packs/usage/skills/usage-report/` | `.claude/skills/` | `/usage-report [--days N] [--project TEXT]`: cost, tokens, human prompts, agent time and dollars per prompt by project, recomputed from `~/.claude/projects/` transcripts at API list prices (`scripts/usage_report.py`). Also holds `context_report.py` and the shared page style `report_style.py` (hero number, stacked bar, legend, two-column sections, note; host theme colours, colour follows the entity). Pages go to `~/.cache/claude-usage-report/` and show inline through T3's `html_render`, otherwise as a table |
 | `packs/usage/skills/context-report/` | `.claude/skills/` | `/context-report [--session ID]`: the current session's context window. Exact total from the last request's usage; split into tool traffic, injected context, loaded skills, conversation and fixed setup, estimated from the transcript chain and the request-shape record and scaled to the total. Runs `usage-report/scripts/context_report.py` |
 | `packs/usage/rules/usage-reporting.md` | `.claude/rules/` | Fills `Workflows` and `Domain rules` (the report covers every project on the machine) |
-| `packs/usage/config/role-guard.usage.conf`, `agent-tools.conf` | `.claude/config/`, appended to agents' `tools:` | Both report commands read-only for team-lead (no output flag; `USAGE_REPORT_DIR` overrides the directory but a leading assignment is not read-only); `mcp__t3-code__html_render` for `team-lead` |
+| `packs/usage/config/role-guard.usage.conf` | `.claude/config/` | Both report commands read-only for team-lead (no output flag; `USAGE_REPORT_DIR` overrides the directory but a leading assignment is not read-only) |
 | `legacy/td-team/` | never | Archived previous setup (`td` tracker, eight agents, scripts, specs) |
 | `.claude/local/`, `CLAUDE.md`, `.claude/settings.local.json` in a target | never | Repository-owned |
 
@@ -74,6 +74,8 @@ This repository has no `.claude/` of its own, so sessions here run without the t
 | `distinguished-engineer` | fable, effort xhigh | Problems without precedent in `design`, `investigate` or `deep-impl` mode; never security-sensitive work |
 
 Flow: `minor` = lead → senior → accept; `standard` adds a staff review; `design-gated` starts with a staff ADR. The specialists join a tier's path under the `Specialists` table in `core/rules/team.md` (security-sensitive work is never `minor`). Details in `core/rules/team.md`; domain triggers and gates in the pack rules files.
+
+Every agent's `tools:` list ends with `mcp__t3-code__*`, so all roles can call every T3 Code tool (`html_render`, previews, PRs, issues, threads, `delegate_task`, …) when the host is T3; elsewhere the entry matches nothing. Role limits on T3 actions (no PR merges from read-only roles, no `delegate_task` from subagents) rest on the agent bodies and T3's own child instructions, not on the tools list.
 
 To run a session in a target repository without the team-lead restrictions, start it with `claude --agent senior-engineer` or set `"agent"` in its `.claude/settings.local.json`.
 
@@ -121,4 +123,4 @@ Run in a terminal, the script asks for whatever the command line leaves out: the
 - **Do not use skill `paths:` frontmatter**: a path-scoped skill is unknown to the Skill tool until a matching file has been read in that session, so a reviewer working from `git diff` or a designer could not load it. Map work types to skills in the pack's rules file (`Skills by work type`) instead.
 - **Usage pack**: when a new model ships, add its prices to `PRICES` in `packs/usage/skills/usage-report/scripts/usage_report.py` (input, output, cache read per million tokens; cache writes are derived as 1.25x/2x input). The report lists models it could not price.
 - **Workflow skills**: `disable-model-invocation: true`; `context: fork` with `agent:` to run inside a subagent.
-- **Agents**: a `tools` list without `Agent` (subagents can spawn subagents otherwise); path limits go in `role-guard.sh` (core roles) or a pack's `role-guard.<pack>.conf`.
+- **Agents**: a `tools` list without `Agent` (subagents can spawn subagents otherwise) and ending with `mcp__t3-code__*`; path limits go in `role-guard.sh` (core roles) or a pack's `role-guard.<pack>.conf`.
