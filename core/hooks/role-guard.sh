@@ -28,7 +28,31 @@ esac
 
 project_dir=${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // "."' <<<"$input")}
 
-readonly_cmds='git (status|diff|log|show|branch|rev-parse|ls-files|blame)|ls|cat|head|tail|wc|grep|rg|find|stat|file|pwd|jq'
+# Bare operands create branches. Accept them only as list patterns or filter values.
+readonly_branch() {
+  local -a args
+  local arg list=false filter=false
+  read -ra args <<<"$1"
+  for arg in "${args[@]:2}"; do
+    case "$arg" in
+      --list) list=true ;;
+      --merged|--no-merged|--contains|--no-contains|--points-at) filter=true; continue ;;
+      --show-current|--all|--remotes|--verbose|--quiet|--no-color|--color|--ignore-case|--no-column) ;;
+      --format=*|--sort=*|--color=*|--merged=*|--no-merged=*|--contains=*|--no-contains=*|--points-at=*)
+        [[ ${arg#*=} =~ ^([a-zA-Z0-9_./@^*?]?\"\"|[a-zA-Z0-9_./@^-]+)$ ]] || return 1 ;;
+      -*)
+        [[ "$arg" =~ ^-[arlvq]+$ ]] || return 1
+        if [[ "$arg" == *l* ]]; then list=true; fi ;;
+      *)
+        $list || $filter || return 1
+        [[ "$arg" =~ ^[a-zA-Z0-9_./@^][a-zA-Z0-9_./@^-]*$ || "$arg" =~ ^[a-zA-Z0-9_./@^*?]\"\"$ ]] || return 1 ;;
+    esac
+    filter=false
+  done
+  return 0
+}
+
+readonly_cmds='git (status|diff|log|show|rev-parse|ls-files|blame)|ls|cat|head|tail|wc|grep|rg|find|stat|file|pwd|jq'
 for conf in "$project_dir"/.claude/config/role-guard.*.conf; do
   [ -f "$conf" ] || continue
   while read -r kind a b; do
@@ -63,7 +87,9 @@ case "$tool" in
       deny "$agent runs read-only shell commands only (no redirection or substitution): $cmd"
     fi
     # Operators inside quoted strings are data: blank '...' and "..." before the remaining checks.
-    unquoted=$(sed -E "s/'[^']*'|\"([^\"\\\\]|\\\\.)*\"/\"\"/g" <<<"$cmd")
+    # Keep a marker for quoted literal refs and patterns that cannot become options.
+    ref='[a-zA-Z0-9_./@^*?]'
+    unquoted=$(sed -E "s/'($ref)?[^']*'|\"($ref)?([^\"\\\\]|\\\\.)*\"/\\1\\2\"\"/g" <<<"$cmd")
     # && and || are separators, so a lone & afterwards is a background job.
     unquoted=$(sed -E 's/(\|\||&&)/;/g' <<<"$unquoted")
     if [[ "$unquoted" =~ (\>|\&) ]]; then
@@ -73,6 +99,10 @@ case "$tool" in
     while IFS= read -r seg; do
       seg=$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$seg")
       [ -z "$seg" ] && continue
+      if [[ "$seg" =~ ^git[[:space:]]+branch([[:space:]]|$) ]]; then
+        readonly_branch "$seg" || deny "$agent may only inspect branches: $seg"
+        continue
+      fi
       if ! [[ "$seg" =~ $readonly_re ]] || [[ "$seg" =~ (--output|-exec|-delete|git diff.*--ext-diff) ]]; then
         deny "$agent runs read-only shell commands only (git status/diff/log/show, ls, grep, find, and any the domain adds): $seg"
       fi
