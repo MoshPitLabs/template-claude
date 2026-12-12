@@ -169,7 +169,7 @@ prompt_packs() {
   PROMPTED=true
 }
 
-# Deep merge for settings and .mcp.json: objects merge recursively, arrays concatenate
+# Deep merge for settings: objects merge recursively, arrays concatenate
 # without duplicates, scalars from the right-hand side win.
 JQ_MERGE='def dm($a; $b):
   if ($a|type) == "object" and ($b|type) == "object" then
@@ -217,7 +217,8 @@ render_stage() {
       mv "$claude/settings.json.tmp" "$claude/settings.json"
     fi
     if [[ -f "$pack_dir/.mcp.json" ]]; then
-      jq -s "$JQ_MERGE dm(.[0]; .[1])" "$stage/mcp.json" "$pack_dir/.mcp.json" >"$stage/mcp.json.tmp"
+      # MCP arrays are positional. jq's recursive object merge replaces them intact.
+      jq -s '.[0] * .[1]' "$stage/mcp.json" "$pack_dir/.mcp.json" >"$stage/mcp.json.tmp"
       mv "$stage/mcp.json.tmp" "$stage/mcp.json"
     fi
     if [[ -f "$pack_dir/agent-tools.conf" ]]; then
@@ -249,22 +250,85 @@ is_sync_target() {
 # Paths relative to .claude/ of every file the template installs.
 template_manifest() {
   (
-    cd "$STAGE/.claude"
+    cd "$STAGE/.claude" || exit 1
     for d in "${MANAGED_DIRS[@]}"; do
-      [[ -d "$d" ]] && find "$d" -type f ! -name '.DS_Store'
+      if [[ -d "$d" ]]; then find "$d" -type f ! -name '.DS_Store' || exit 1; fi
     done
     for f in "${MANAGED_FILES[@]}"; do
       [[ -f "$f" ]] && echo "$f"
     done
-  ) | sort
+  ) | LC_ALL=C sort
 }
 
-# The staged mcp.json pointed at repository $1, merged over its existing .mcp.json.
-render_mcp_json() {
-  local repo_path="$1" existing='{}'
-  [[ -f "$repo_path/.mcp.json" ]] && existing="$(cat "$repo_path/.mcp.json")"
-  jq --arg p "$repo_path" 'walk(if type == "string" then gsub("@TARGET_REPO@"; $p) else . end)' "$STAGE/mcp.json" |
-    jq -s "$JQ_MERGE dm(.[0]; .[1])" <(echo "$existing") -
+# Track individual handlers within each event and matcher, including mixed groups.
+render_settings_json() {
+  local dir="$1/.claude" existing=/dev/null previous=/dev/null
+  [[ ! -f "$dir/settings.json" ]] || existing="$dir/settings.json"
+  if [[ -f "$dir/.template-hooks.json" ]]; then
+    previous="$dir/.template-hooks.json"
+  elif grep -Fxq 'hooks/wb-launch-guard.sh' "$dir/.template-manifest" 2>/dev/null; then
+    # Older installs tracked only files. Arma was the only pack with hook wiring.
+    previous="$SOURCE_DIR/packs/arma/settings.json"
+  fi
+
+  jq -e --slurpfile old "$previous" --slurpfile repo "$existing" '
+    def one_object:
+      if length == 1 and (.[0] | type) == "object" then .[0]
+      else error("expected one JSON object") end;
+    . as $next
+    | ($repo | if length == 0 then {} else one_object end) as $local
+    | ($old | if length == 0 then {} else one_object end) as $prior
+    | ($local.hooks // {} | with_entries(
+        .key as $event
+        | .value |= map(
+            .matcher as $matcher
+            | [($prior, $next) | .hooks[$event][]?
+               | select(.matcher == $matcher) | .hooks[]] as $managed
+            | .hooks -= $managed
+            | select(.hooks | length > 0))
+        | select(.value | length > 0))) as $custom
+    | ($local + $next)
+    | .hooks = (reduce ($next.hooks | to_entries[]) as $event
+        ($custom; .[$event.key] += $event.value))
+    | if ((.statusLine.command // "") | test("\\.claude/scripts/statusline\\.sh")) then del(.statusLine) else . end
+  ' "$STAGE/.claude/settings.json"
+}
+
+# Track only names installed by a previous sync. Never infer ownership from available packs.
+prepare_mcp_json() {
+  local repo="$1" owners="$2" existing=/dev/null
+  [[ -f "$repo/.mcp.json" ]] && existing="$repo/.mcp.json"
+  [[ -f "$owners" ]] || owners=/dev/null
+  jq -e --arg p "$repo" --slurpfile old "$existing" --slurpfile owned "$owners" '
+    if ($owned | length) > 1 or ($owned | any(.[]; type != "array" or any(.[]; type != "string")))
+      then error("Invalid MCP ownership list") else . end
+    | if ($old | length) > 1 or ($old | any(.[]; type != "object" or (.mcpServers // {} | type != "object")))
+      then error("Invalid .mcp.json") else . end
+    | walk(if type == "string" then gsub("@TARGET_REPO@"; $p) else . end) as $pack
+    | reduce ($owned[0] // [])[] as $name ($old[0] // {};
+        if ($pack.mcpServers | has($name)) then . else del(.mcpServers[$name]) end)
+    | . * $pack
+  ' "$STAGE/mcp.json" >"$STAGE/reconciled.json"
+}
+
+# Both previous and current entries become backup paths. Reject links even
+# when dangling, and never accept the managed directory itself as a file.
+valid_manifest_path() {
+  local base="$1" entry="$2" dir
+  [[ "$entry" != *[[:cntrl:]]* && "/$entry/" != *//* &&
+     "/$entry/" != */./* && "/$entry/" != */../* ]] || return 1
+  while :; do
+    [[ ! -L "$base/$entry" ]] || return 1
+    [[ "$entry" == */* ]] || break
+    entry="${entry%/*}"
+  done
+  for dir in "${MANAGED_FILES[@]}"; do
+    [[ "$2" == "$dir" ]] && return 0
+  done
+  for dir in "${MANAGED_DIRS[@]}"; do
+    [[ "$2" == "$dir/"* ]] && return 0
+  done
+  return 1
 }
 
 sync_to_repo() {
@@ -285,12 +349,41 @@ sync_to_repo() {
   local dest="$repo_path/.claude"
   local old_manifest="$dest/$MANIFEST_NAME"
   local new_manifest
-  new_manifest="$(template_manifest)"
+  new_manifest="$(template_manifest)" || return 1
 
-  # Files the template installed last time but no longer ships.
-  local stale=()
+  local previous='' rel stale=()
+  if [[ -L "$repo_path/.claude" || -L "$old_manifest" ||
+        ( -e "$old_manifest" && ! -f "$old_manifest" ) ]]; then
+    log_error "Unsafe template manifest in $repo_name"
+    return 1
+  fi
   if [[ -f "$old_manifest" ]]; then
-    mapfile -t stale < <(comm -23 <(sort "$old_manifest") <(echo "$new_manifest"))
+    # Bash drops NUL bytes on input. Convert them to a rejected control character.
+    previous="$(tr '\000' '\r' <"$old_manifest" | LC_ALL=C sort -u)" || return 1
+  fi
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] || continue
+    if ! valid_manifest_path "$dest" "$rel"; then
+      log_error "Unsafe template manifest entry in $repo_name"
+      return 1
+    fi
+  done <<<"$previous
+$new_manifest"
+  if [[ -n "$previous" ]]; then
+    mapfile -t stale < <(LC_ALL=C comm -23 <(printf '%s\n' "$previous") <(printf '%s\n' "$new_manifest"))
+  fi
+
+  render_settings_json "$repo_path" >"$STAGE/settings.json" || return 1
+  local owners="$dest/.template-mcp-servers.json" reconcile_mcp=false write_mcp=false selected_mcp
+  selected_mcp="$(jq -ce '.mcpServers | if type == "object" then keys else error("Invalid pack MCP servers") end' "$STAGE/mcp.json")" || return 1
+  printf '%s\n' "$selected_mcp" >"$STAGE/mcp-owners.json" || return 1
+  if [[ -f "$owners" || "$selected_mcp" != '[]' ]]; then
+    reconcile_mcp=true
+    prepare_mcp_json "$repo_path" "$owners" || return 1
+    if [[ -s "$repo_path/.mcp.json" || "$selected_mcp" != '[]' ]] &&
+      ! cmp -s "$STAGE/reconciled.json" "$repo_path/.mcp.json"; then
+      write_mcp=true
+    fi
   fi
 
   if [[ "$DRY_RUN" == true ]]; then
@@ -298,6 +391,8 @@ sync_to_repo() {
     while IFS= read -r rel; do
       if [[ ! -f "$dest/$rel" ]]; then
         echo "  + $rel"
+      elif [[ "$rel" == settings.json ]]; then
+        cmp -s "$STAGE/settings.json" "$dest/$rel" || echo "  ~ $rel"
       elif ! cmp -s "$STAGE/.claude/$rel" "$dest/$rel"; then
         echo "  ~ $rel"
       else
@@ -305,9 +400,12 @@ sync_to_repo() {
       fi
     done <<<"$new_manifest"
     for rel in "${stale[@]}"; do [[ -n "$rel" ]] && echo "  - $rel"; done
-    if [[ "$(jq -S -c . "$STAGE/mcp.json")" != '{"mcpServers":{}}' ]]; then
-      if ! cmp -s <(render_mcp_json "$repo_path") "$repo_path/.mcp.json" 2>/dev/null; then
+    if [[ "$reconcile_mcp" == true ]]; then
+      if [[ "$write_mcp" == true ]]; then
         echo "  ~ .mcp.json"
+      fi
+      if ! cmp -s "$STAGE/mcp-owners.json" "$owners"; then
+        echo "  ~ ${owners##*/}"
       fi
     fi
     return 0
@@ -317,37 +415,43 @@ sync_to_repo() {
 
   if [[ "$BACKUP" == true && -d "$dest" ]]; then
     local backup_dir
-    backup_dir="$repo_path/.claude.backup.$(date +%Y%m%d_%H%M%S)"
-    mkdir -p "$backup_dir"
+    backup_dir="$(mktemp -d "$repo_path/.claude.backup.$(date +%Y%m%d_%H%M%S).XXXXXXXX")" || return 1
     while IFS= read -r rel; do
       if [[ -f "$dest/$rel" ]]; then
-        mkdir -p "$backup_dir/$(dirname "$rel")"
-        cp -a "$dest/$rel" "$backup_dir/$rel"
+        mkdir -p "$backup_dir/$(dirname "$rel")" || return 1
+        cp -a "$dest/$rel" "$backup_dir/$rel" || return 1
       fi
-    done < <({ echo "$new_manifest"; printf '%s\n' "${stale[@]}"; } | sort -u)
-    [[ -f "$repo_path/.mcp.json" ]] && cp -a "$repo_path/.mcp.json" "$backup_dir/mcp.json"
+    done < <({ echo "$new_manifest"; echo .template-hooks.json; printf '%s\n' "${stale[@]}"; } | LC_ALL=C sort -u)
+    if [[ -f "$repo_path/.mcp.json" ]]; then
+      cp -a "$repo_path/.mcp.json" "$backup_dir/mcp.json" || return 1
+    fi
+    if [[ -f "$owners" ]]; then cp -a "$owners" "$backup_dir/" || return 1; fi
     log_verbose "Backup: $(basename "$backup_dir")"
   fi
 
   mkdir -p "$dest"
   for rel in "${stale[@]}"; do
     [[ -n "$rel" && -f "$dest/$rel" ]] || continue
-    rm -f "$dest/$rel"
+    rm -f "$dest/$rel" || return 1
     log_verbose "removed $rel"
-  done
-  # Remove directories the stale files leave empty, inside the managed directories only (and the directory itself when it ends up empty).
-  for d in "${MANAGED_DIRS[@]}"; do
-    [[ -d "$dest/$d" ]] && find "$dest/$d" -type d -empty -delete 2>/dev/null || true
+    # Prune only ancestors of a removed file, stopping at its managed root.
+    local parent="${rel%/*}" d
+    for d in "${MANAGED_DIRS[@]}"; do
+      while [[ "$parent" == "$d" || "$parent" == "$d/"* ]]; do
+        rmdir "$dest/$parent" 2>/dev/null || break
+        [[ "$parent" == "$d" ]] && break
+        parent="${parent%/*}"
+      done
+    done
   done
 
   while IFS= read -r rel; do
     mkdir -p "$dest/$(dirname "$rel")"
-    if [[ "$rel" == "settings.json" && -f "$dest/$rel" ]]; then
-      # Keep top-level keys the repository added (enabledPlugins, ...); the template's keys win.
-      # Drop keys the template used to install and no longer ships (they would shadow the user's).
-      jq -s '.[0] + .[1]
-        | if ((.statusLine.command // "") | test("\\.claude/scripts/statusline\\.sh")) then del(.statusLine) else . end' \
-        "$dest/$rel" "$STAGE/.claude/$rel" >"$dest/$rel.tmp" && mv "$dest/$rel.tmp" "$dest/$rel"
+    if [[ "$rel" == "settings.json" ]]; then
+      local settings_tmp
+      settings_tmp="$(mktemp "$dest/.settings.XXXXXXXX")" || return 1
+      cp "$STAGE/settings.json" "$settings_tmp" && mv -T "$settings_tmp" "$dest/$rel" || return 1
+      cp --remove-destination -T "$STAGE/.claude/.template-hooks.json" "$dest/.template-hooks.json" || return 1
       log_verbose "merged $rel"
     else
       cp -a "$STAGE/.claude/$rel" "$dest/$rel"
@@ -355,9 +459,17 @@ sync_to_repo() {
   done <<<"$new_manifest"
   echo "$new_manifest" >"$old_manifest"
 
-  # .mcp.json: the packs' servers, pointed at this repository; servers the repository added stay.
-  if [[ "$(jq -S -c . "$STAGE/mcp.json")" != '{"mcpServers":{}}' ]]; then
-    render_mcp_json "$repo_path" >"$repo_path/.mcp.json.tmp" && mv "$repo_path/.mcp.json.tmp" "$repo_path/.mcp.json"
+  if [[ "$reconcile_mcp" == true ]]; then
+    if [[ "$write_mcp" == true ]]; then
+      local mcp_tmp
+      mcp_tmp="$(mktemp "$repo_path/.mcp.json.XXXXXX")" || return 1
+      cp "$STAGE/reconciled.json" "$mcp_tmp" && mv "$mcp_tmp" "$repo_path/.mcp.json" || return 1
+    fi
+    if [[ "$selected_mcp" == '[]' ]]; then
+      rm -f "$owners" || return 1
+    else
+      mv "$STAGE/mcp-owners.json" "$owners" || return 1
+    fi
   fi
 
   local pack msg
@@ -435,6 +547,7 @@ done
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 render_stage "$STAGE"
+jq '{hooks}' "$STAGE/.claude/settings.json" >"$STAGE/.claude/.template-hooks.json"
 
 if [[ -n "$RENDER_DIR" ]]; then
   mkdir -p "$RENDER_DIR"
