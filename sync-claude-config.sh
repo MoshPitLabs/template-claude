@@ -12,7 +12,7 @@
 #   packs/<pack>/agent-tools.conf           -> tools appended to the agents' tools: lists
 #   packs/<pack>/.mcp.json                  -> .mcp.json servers (@TARGET_REPO@ = repository path)
 #
-# Never touched in a target: CLAUDE.md, .claude/local/, .claude/settings.local.json,
+# Never touched in a target: CLAUDE.md, AGENTS.md, .claude/local/, .claude/settings.local.json,
 # .claude/agent-memory*/, and any file the template did not install (tracked in
 # .claude/.template-manifest), so repository-specific skills and agents survive a sync.
 #
