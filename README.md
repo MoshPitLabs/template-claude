@@ -13,7 +13,7 @@ A layered **Claude Code** agent team for repositories: a domain-free core (`team
 - `sync-claude-config.sh` — installs the layers into target repositories, merging `settings.json` and `.mcp.json`, and never touching repository-owned files.
 - `legacy/td-team/` — the previous `td`-based eight-agent setup, archived.
 
-Requirements: `bash`, `jq`, `git`. Linear pack: the `mcp-servers` Claude Code plugin. Arma pack: the enfusion-mcp server (WSL build) and Arma Reforger Tools with Workbench. Hytale pack: JDK 25 (`javap`), `unzip`, and a repository-provided `scripts/verify.py`. WoW pack: `luacheck` (optionally `busted`) and a local clone of `Gethe/wow-ui-source`. Twitch pack: Node.js tooling the repository defines (lint, test, build) and a Twitch developer console account for the user. EVE pack: an application registered at developers.eveonline.com and the repository's own lint and test commands.
+Requirements: `bash`, `jq`, `git`. Verification gates require Python 3 on Linux/WSL. Linear pack: the `mcp-servers` Claude Code plugin. Arma pack: the enfusion-mcp server (WSL build) and Arma Reforger Tools with Workbench. Hytale pack: JDK 25 (`javap`), `unzip`, and a repository-provided `scripts/verify.py`. WoW pack: `luacheck` (optionally `busted`) and a local clone of `Gethe/wow-ui-source`. Twitch pack: Node.js tooling the repository defines (lint, test, build) and a Twitch developer console account for the user. EVE pack: an application registered at developers.eveonline.com and the repository's own lint and test commands.
 
 ```bash
 ./sync-claude-config.sh                    # interactive: asks for packs, directory and repositories

@@ -23,7 +23,7 @@ Never touched: `CLAUDE.md`, `.claude/local/`, `.claude/settings.local.json`, `.c
 ## Hooks driven by pack config
 
 - `role-guard.sh` holds all logic for path allowlists and read-only shell per `agent_type`; packs add paths and read-only commands in `.claude/config/role-guard.<pack>.conf`.
-- `verify-gate.sh` implements "files matching X changed after the last call to verifier Y → block once" from `.claude/config/verify-gate.<pack>.conf`. Tool calls whose result was an error are ignored, so a call denied by `role-guard.sh` cannot block finishing.
+- Verification uses incremental per-agent hook records instead of transcript scans. See `CLAUDE.md` for the six-field rule format and shell change detection.
 
 ## Platform facts relied on
 
