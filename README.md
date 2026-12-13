@@ -28,3 +28,9 @@ Requirements: `bash`, `jq`, `git`. Verification gates require Python 3 on Linux/
 ```
 
 See `CLAUDE.md` for the layout and how to extend it, and `GENERALIZED-TEAM.md` for the design.
+
+## Optional frontend pack
+
+Run `./sync-claude-config.sh --pack frontend ~/Code my-app` and include any other desired packs in the same command. Invoke `/frontend-design` directly or let the team use it for new interfaces and redesigns.
+
+The pack vendors [Anthropic’s frontend-design skill](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design) unchanged with its Apache 2.0 license. To update, replace both files in `packs/frontend/skills/frontend-design/` from the same upstream revision and update the link. Team guidance lives separately in `packs/frontend/rules/frontend.md`.
