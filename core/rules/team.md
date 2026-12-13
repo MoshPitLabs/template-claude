@@ -1,5 +1,7 @@
 # Agent team
 
+All roles may use every T3 Code tool the host exposes for the assigned task. Keep role boundaries and user approval requirements in effect.
+
 Synced from `template-claude` (`core/`); project specifics belong in this repository's `CLAUDE.md` or `.claude/local/`, not here.
 
 The team is domain-free. A domain pack adds a rules file in `.claude/rules/` that fills the **extension points** named below. Every agent reads the domain rules alongside these; where a domain section is absent, skip it. Several packs may fill the same extension point (for example a language or stack pack and a tracker pack); apply all of them.
